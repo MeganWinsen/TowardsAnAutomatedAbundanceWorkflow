@@ -40,23 +40,23 @@ plogis(coef(fm1,"det"))
 pred_lambda <-predict(fm1, type = "state", appendData = TRUE)
 pred_lambda$type <- "lambda"
 
-write.table(pred_lambda, file = "outputs/a_priori_predicted_abundance.csv",
+write.table(pred_lambda, file = "outputs/fitted_model_predicted_abundance.csv",
             sep = ",", row.names = FALSE)
 
 # predict detection probability at each site and visit with fm1
 pred_r_ij <-predict(fm1, type = "det", appendData = TRUE)
 pred_r_ij$type <- "r_ij"
 
-write.table(pred_r_ij, file = "outputs/a_priori_predicted_det_prob.csv",
+write.table(pred_r_ij, file = "outputs/fitted_model_predicted_det_prob.csv",
             sep = ",", row.names = FALSE)
 
 
-### POPULATION ESTIMATES FROM A PRIORI MODEL PREDICTIONS
+### POPULATION ESTIMATES FROM FITTED MODEL PREDICTIONS
 
 # abundance predictions (lambda {i} modelled with log link) with fm1
 sum(predict(fm1, type="state") [,1]) #142.208
 
-# 95% confidence intervals from a priori predictions
+# 95% confidence intervals from fitted model predictions
 print(c((sum(pred_lambda$lower)), (sum(pred_lambda$upper))))
 #
 
@@ -74,7 +74,7 @@ pdf("outputs/plot_abundance_vs_continuous_site_covariates.pdf", width = 11, heig
 #first create a 2 x 2 plotting matrix
 par(mfrow=c(2,2))
 
-#plt effects vs a priori predicted abundance
+#plot effects vs fitted model predicted abundance
 plotEffects(fm1, "state", "water_m")
 plotEffects(fm1, "state", "elevation_m")
 plotEffects(fm1, "state", "slope_degrees")
@@ -82,16 +82,12 @@ plotEffects(fm1, "state", "slope_degrees")
 #close the .pdf device
 dev.off()
 
-# factor type state (site-level) covariate
-# the only factor-type covariate
-my_title <- (expression(paste("", italic("A priori"), " predicted macropod abundance vs vegetation type")))
-my_y_title <- (expression(paste("", italic("A priori"), " predicted abundance")))
-
+# # factor type state (site-level) covariate
+# # the only factor-type covariate
 ggplot(data=pred_lambda, aes(x=veg_group, y=Predicted, fill = veg_group)) +
   geom_bar(stat = "identity") +
   scale_fill_discrete(labels=c("Modified", "Scrub-heath / other natural")) +
   scale_x_discrete(labels=c("Modified", "Scrub-heath / other natural")) +
-  # ggtitle(my_title) +
   xlab("Vegetation type") +
   ylab(my_y_title) +
   labs(fill = "")
@@ -133,7 +129,7 @@ fm1.re <- ranef(fm1, K=50) #K not specified (maximum value of N), so it was set 
 show(fm1.re)
 plot(fm1.re)
 
-# random effects (Bayes) total abundance estimate
+# empirical Bayes total abundance estimate
 sum(bup(fm1.re)) #142.2086
 colSums(confint(fm1.re)) #2.5%=63, 97.5%=254
 
@@ -154,7 +150,7 @@ RE_estimate
 #########################################
 
 
-# NON-PARAMETRIC BOOTSTRAP
+# NON-PARAMETRIC BOOTSTRAP SIMULATIONS FOR PRECISION OF DERIVED PARAMETERS
 
 # nonparboot function (p.67-68):
 
@@ -195,20 +191,16 @@ avg.det.prob <- backTransform(linearComb(fm1, type = "det",
 #output
 avg.det.prob 
 
-## bootstrap sample information propagates through to derived quantities
+#bootstrap sample information propagates through to derived quantities
 vcov(avg.abundance, method = "nonparboot") 
 
-## bootstrap estimate of standard errors
+#bootstrap estimate of standard errors
 SE(avg.abundance, method = "nonparboot") 
 
-# continue with bootstrapping
-# assess goodness of fit
-parboot(fm1)
 
-SSE(fm1)
-
+## PARAMETRIC BOOTSTRAP SIMULATIONS TO ASSESS GOODNESS OF FIT
 #set function to return three fit-statistics
-#highlight lines 212 to 222 and run as block
+#highlight lines 204 to 214 and run as block
 fitstats <- function(fm1) {
   observed <- getY(fm1@data)
   expected <- fitted(fm1)
@@ -244,7 +236,7 @@ dev.off()
 #finite-sample inference for a derived parameter:
 #population size in sampled area
 
-#highlight lines 248 to 252 and run as block
+#highlight lines 240 to 244 and run as block
 Nhat <- function(fm1) {
   sum(bup(ranef(fm1, K=50)))
 }
