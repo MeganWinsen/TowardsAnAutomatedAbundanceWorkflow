@@ -222,14 +222,14 @@ summary(fm1)  #all det covariates significant
 exp(coef(fm1, "state"))
 plogis(coef(fm1,"det"))
 
-# A PRIORI ESTIMATES
+# FITTED MODEL PREDICTIONS
 # abundance predictions modelled with log link
 sum(predict(fm1, type="state") [,1]) #147.8375
 
 # predict abundance at each site with fm1
 pred_lambda <-predict(fm1, type = "state", appendData = FALSE)
 
-# 95% confidence intervals from a priori predictions
+# 95% confidence intervals from fitted model predictions
 print(c((sum(pred_lambda$lower)), (sum(pred_lambda$upper))))
 # 71.22259 313.99285
 
@@ -240,7 +240,7 @@ mean(predict(fm1, type="det") [,1]) #0.3781042
 # calculates mean, mode, CIs for abundance at each site (not a fitted model)
 fm1.re <- ranef(fm1, K=50) #K not specified (maximum value of N), so it was set to 50
 
-# random effects (Bayes) total abundance estimate
+# empirical Bayes total abundance estimate
 sum(bup(fm1.re)) #147.8371
 colSums(confint(fm1.re)) #2.5%=68, 97.5%=256
 
@@ -258,7 +258,7 @@ RE_estimate
 #BayesAvAb 4.479912 2.060606 7.757576
 
 
-# NON-PARAMETRIC BOOTSTRAP
+# NON-PARAMETRIC BOOTSTRAP SIMULATIONS FOR PRECISION OF DERIVED PARAMETERS
 
 fm1 <- nonparboot(fm1, B=1000)  # takes time to run (~10 min)
 
@@ -286,14 +286,10 @@ vcov(avg.abundance, method = "nonparboot")
 ## bootstrap estimate of standard errors
 SE(avg.abundance, method = "nonparboot") 
 
-# continue with bootstrapping
-# assess goodness of fit
-parboot(fm1)
 
-SSE(fm1)
-
+## PARAMETRIC BOOTSTRAP SIMULATIONS TO ASSESS GOODNESS OF FIT
 #set function to return three fit-statistics
-#highlight lines 297 to 307 and run as block
+#highlight lines 293 to 303 and run as block
 fitstats <- function(fm1) {
   observed <- getY(fm1@data)
   expected <- fitted(fm1)
@@ -329,7 +325,7 @@ dev.off()
 #finite-sample inference for a derived parameter:
 #population size in sampled area
 
-#highlight lines 333 to 337 and run as block
+#highlight lines 329 to 333 and run as block
 Nhat <- function(fm1) {
   sum(bup(ranef(fm1, K=50)))
 }
